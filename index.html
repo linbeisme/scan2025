@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scandinavia Trip">
+<meta name="theme-color" content="#0e1015">
+<title>11 Day Classic Scandinavia · Interactive Itinerary</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{
+  --bg:#0e1015; --panel:#161922; --panel2:#1d212d; --line:#2a2f3d;
+  --text:#e9e7e0; --muted:#9aa0ad; --gold:#d9a94c; --red:#c84b4b;
+  --green:#5fb878; --blue:#5b9bd5; --purple:#9f7aea; --shadow:0 6px 24px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body.light{--bg:#f3f1ea;--panel:#ffffff;--panel2:#f1eee5;--line:#d9d4c7;--text:#272419;--muted:#6f6c61;--gold:#a8851f;--red:#b13a3a;--green:#2e7d4f;--blue:#2a6db5;--purple:#6b46c1;--shadow:0 4px 16px rgba(0,0,0,.10)}
+body.light .notice{background:#faf3df;border-color:#e2cf9a;color:#6b5618}
+body.light #legend{background:rgba(255,255,255,.92)}
+body.light .thumb{background:linear-gradient(135deg,#e7e2d2,#f1eee5)}
+body.light .tab.active{background:linear-gradient(135deg,#f6ecd2,#fffdf6)}
+
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI", Roboto, Helvetica, Arial, sans-serif;line-height:1.55}
+header{padding:22px 26px 14px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between; background:var(--panel)}
+header h1{font-size:1.35rem;font-weight:700;letter-spacing:.5px; margin:0}
+header h1 span{color:var(--blue)}
+header .sub{color:var(--muted);font-size:.85rem; margin-top:4px}
+
+.menu-controls { display: flex; gap: 10px; padding: 12px 26px; background: var(--bg); align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+
+.tool{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:.85rem; transition:0.2s; font-weight: 600;}
+.tool:hover{border-color:var(--gold); color:var(--gold)}
+
+/* 3D Professional Toggle Button */
+.btn-3d {
+  font-size: 0.8rem;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: linear-gradient(to bottom, #2a2f3d, #161922);
+  border: 1px solid #000;
+  box-shadow: 0 3px 5px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.15);
+  color: #e9e7e0;
+  text-shadow: 0 -1px 0 rgba(0,0,0,0.8);
+  transition: all 0.1s;
+}
+.btn-3d:active { box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); transform: translateY(1px); }
+body.light .btn-3d {
+  background: linear-gradient(to bottom, #ffffff, #e6e6e6);
+  border: 1px solid #ccc;
+  color: #333;
+  box-shadow: 0 3px 5px rgba(0,0,0,0.1), inset 0 1px 1px rgba(255,255,255,0.8);
+  text-shadow: 0 1px 0 rgba(255,255,255,0.5);
+}
+
+#tabs{display:flex;gap:10px;padding:14px 26px;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);z-index:1000; transition: max-height 0.3s ease, padding 0.3s ease; overflow: hidden; border-bottom: 1px solid var(--line);}
+#tabs.collapsed { max-height: 0; padding-top: 0; padding-bottom: 0; border-bottom: none; }
+
+.tab{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px 18px;cursor:pointer;transition:.15s; text-align: left; min-width: 130px;}
+.tab .city-name { font-size: 1.05rem; font-weight: 700; color: var(--gold); margin-bottom: 2px; }
+.tab small{display:block;color:var(--muted);font-size:.8rem; font-weight:500;}
+.tab:hover{border-color:var(--gold)}
+.tab.active{background:linear-gradient(135deg,#2a2417,#1d212d);border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.tab.active .city-name { text-shadow: 0 0 8px rgba(217, 169, 76, 0.4); }
+
+main{display:grid;grid-template-columns:minmax(390px, 45%) 1fr;gap:0;height:calc(100vh - 195px)}
+#left{overflow-y:auto;padding:18px 20px 60px 26px}
+#mapWrap{position:relative;border-left:1px solid var(--line)}
+#map{height:100%;width:100%;background:#0e1015; z-index:1}
+
+.dayHead{margin-bottom:18px}
+.dayHead h2{font-size:1.3rem;color:var(--gold); margin:0}
+.dayHead .meta{color:var(--muted);font-size:.9rem;margin-top:4px}
+.notice{background:var(--panel2);border-left:4px solid var(--gold);border-radius:6px;padding:12px;font-size:.85rem;margin:12px 0;color:var(--text); box-shadow:0 2px 8px rgba(0,0,0,0.1)}
+.budget{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font-size:.85rem;color:var(--text);margin-top:8px; font-weight:600}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:14px 0;overflow:hidden;cursor:pointer;transition:.2s;box-shadow:var(--shadow)}
+.card:hover{border-color:var(--gold); transform:translateY(-2px)}
+.card.focus{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.cardTop{display:flex;gap:0}
+.thumb{width:110px;min-height:110px;flex-shrink:0;background:linear-gradient(135deg,#23283a,#161922);display:flex;align-items:center;justify-content:center;font-size:2rem;position:relative;overflow:hidden; border-right:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.cbody{padding:14px;flex:1;min-width:0}
+.crow1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.num{background:var(--gold);color:#1a1405;font-weight:800;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;flex-shrink:0}
+.ctime{color:var(--gold);font-weight:700;font-size:.85rem}
+.cname{font-weight:700;font-size:1rem; color:var(--text)}
+
+.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:.72rem;border:1px solid var(--line);background:var(--panel2);border-radius:4px;padding:2px 6px;color:var(--muted); font-weight:600}
+.tag.opt{color:var(--purple);border-color:var(--purple); background:rgba(159, 122, 234, 0.1)}
+.tag.htl{color:var(--blue);border-color:var(--blue); background:rgba(91, 155, 213, 0.1)}
+
+.cdesc{color:var(--muted);font-size:.85rem;margin-top:8px; line-height:1.5}
+.sees{margin-top:10px;background:var(--panel2);border-radius:6px;padding:10px; border:1px solid var(--line)}
+.sees b{font-size:.76rem;color:var(--gold); text-transform:uppercase; letter-spacing:0.5px}
+.sees ul{margin:6px 0 0 18px; padding:0; color:var(--text); font-size:.85rem}
+.sees li{margin:3px 0}
+.clinks { margin-top: 10px; font-size: 0.85rem; }
+.clinks a { display: inline-block; margin-right: 10px; color: var(--blue); text-decoration: none; font-weight: 500; }
+.clinks a:hover { text-decoration: underline; }
+
+.leg{display:flex;align-items:center;gap:12px;padding:4px 6px 4px 10px;color:var(--muted);font-size:.8rem}
+.leg .dotline{display:flex;flex-direction:column;align-items:center;width:24px}
+.leg .dotline i{display:block;width:2px;height:26px;background:repeating-linear-gradient(var(--line) 0 4px,transparent 4px 8px)}
+
+.numIcon{background:var(--gold);color:#1a1405;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.numIcon.hotel{background:var(--blue);color:#fff}
+.numIcon.opt{background:var(--purple);color:#fff}
+.globalIcon{color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+
+#legend{position:absolute;bottom:20px;left:20px;z-index:900;background:rgba(22,25,34,.95);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:.8rem;color:var(--muted); box-shadow:var(--shadow)}
+#legend b{color:var(--text)}
+
+/* Original Itinerary Modal */
+.modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:2000; align-items:center; justify-content:center; }
+.modal-content { background:var(--panel); padding:20px; border-radius:12px; width:95%; max-width:900px; max-height:85vh; overflow-y:auto; border:1px solid var(--gold); box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+.modal-close { float:right; background:var(--red); color:#fff; border:none; border-radius:4px; padding:6px 12px; cursor:pointer; font-weight:bold; }
+.orig-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9rem; color: var(--text); }
+.orig-table th, .orig-table td { border: 1px solid var(--line); padding: 12px; text-align: left; }
+.orig-table th { background: var(--panel2); color: var(--gold); position: sticky; top: 0; }
+body.light .orig-table th { background: #f1eee5; }
+.orig-table tr:nth-child(even) { background: rgba(0,0,0,0.1); }
+body.light .orig-table tr:nth-child(even) { background: rgba(0,0,0,0.03); }
+
+@media(max-width:900px){
+  main{grid-template-columns:1fr; height:auto}
+  #left{height:55vh; padding:16px}
+  #mapWrap{height:45vh; border-left:none; border-top:1px solid var(--line)}
+}
+@media(max-width:600px){
+  header{padding:16px; gap:10px}
+  #tabs{padding:10px 16px; gap:8px;}
+  .tab{padding:8px 12px; min-width:auto; flex-grow:1;}
+  .tab .city-name { font-size: 0.95rem; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Classic Scandinavia <span>11 Days</span></h1>
+    <div class="sub">Gate 1 Travel Final Itinerary · LAX Departure</div>
+  </div>
+</header>
+
+<div class="menu-controls">
+  <button class="tool" id="toggleTabsBtn">↕️ Toggle Daily Menu</button>
+  <div style="display:flex; gap:10px;">
+    <button class="tool" onclick="toggleModal()">📄 Original Gate 1 Text</button>
+    <button class="tool btn-3d" id="themeBtn">☀️ Light</button>
+  </div>
+</div>
+
+<div id="tabs"></div>
+
+<main>
+  <div id="left"></div>
+  <div id="mapWrap">
+    <div id="map"></div>
+    <div id="legend"><b>Legend</b> &nbsp;&nbsp;● Gold = Sight &nbsp;&nbsp;● Blue = Hotel &nbsp;&nbsp;● Purple = Optional &nbsp;&nbsp;— Solid = Route</div>
+  </div>
+</main>
+
+<div class="modal-overlay" id="origModal">
+  <div class="modal-content">
+    <button class="modal-close" onclick="toggleModal()">Close ✖</button>
+    <h2 style="color:var(--gold); margin-bottom: 10px;">Gate 1 Original Reference Itinerary</h2>
+    <table class="orig-table">
+      <thead>
+        <tr><th>Day</th><th>Description</th><th>Overnight</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>Depart LAX for Denmark via Frankfurt.</td><td>In-flight</td></tr>
+        <tr><td>2</td><td>Arrive in Copenhagen. Transfer to hotel. Orientation meeting at 6 PM.</td><td>Copenhagen</td></tr>
+        <tr><td>3</td><td>Copenhagen City Tour: Christiansborg Palace, Ny Carlsberg Glyptotek, Nyhavn, Amalienborg Palace, Little Mermaid. Visit Tivoli Gardens. Optional North Zealand Castle Tour.</td><td>Copenhagen</td></tr>
+        <tr><td>4</td><td>Travel to Gothenburg, Sweden via the Oresund Bridge. Afternoon orientation tour. Leisure time or optional Liseberg amusement park.</td><td>Gothenburg</td></tr>
+        <tr><td>5</td><td>Travel to Oslo, Norway. Stop in fortified town of Fredrikstad. Afternoon at leisure.</td><td>Oslo</td></tr>
+        <tr><td>6</td><td>Oslo City Tour: National Museum (The Scream), Royal Palace, Vigeland Sculpture Park. Optional Treasures of Oslo tour (Fram Museum, Kon-Tiki Museum).</td><td>Oslo</td></tr>
+        <tr><td>7</td><td>Travel to Lillehammer. View Lake Mjosa. Visit the 1994 Winter Olympic ski jump.</td><td>Lillehammer</td></tr>
+        <tr><td>8</td><td>Drive to Lom to visit Lom Stave Church. Scenic drive via Sognefjellet. View Galdhoppigen. Travel to Sogndal.</td><td>Sogndal</td></tr>
+        <tr><td>9</td><td>Sognefjord Cruise. Flam Railway excursion. Travel to Bergen.</td><td>Bergen</td></tr>
+        <tr><td>10</td><td>Bergen Walking Tour (Bryggen quarter). Ride the Floibanen Funicular to Floyen Mountain. Farewell dinner.</td><td>Bergen</td></tr>
+        <tr><td>11</td><td>Transfer to Bergen Airport for your flight to Stockholm Airport.</td><td>None</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+/* ============ DATA ============ */
+const DAYS = [
+{ id:0, date:"Day 1", dow:"Friday", city:"Los Angeles", theme:"Depart LAX for Denmark", budget:"Meals: In-flight",
+  notices:["Depart Los Angeles (LAX) on your transatlantic flight to Copenhagen, connecting through Frankfurt (FRA)."],
+  stops:[
+    {t:"Evening", name:"Los Angeles International Airport (LAX)", type:"sight", icon:"✈️", coords:[33.9416, -118.4085], wiki:"Los_Angeles_International_Airport", desc:"Check in at LAX for your overnight flight to Frankfurt."},
+    {t:"Next Day", name:"Frankfurt Airport (FRA)", type:"sight", icon:"✈️", coords:[50.0379, 8.5622], wiki:"Frankfurt_Airport", desc:"Connect in Frankfurt for your onward flight to Copenhagen."}
+  ]},
+{ id:1, date:"Day 2", dow:"Saturday", city:"Copenhagen", theme:"Arrive in Copenhagen", budget:"Meals: Dinner | Hotel: Copenhagen",
+  notices:["Arrive in the lively Danish capital from Frankfurt. Transfer to your hotel and prepare for a 6 PM orientation meeting."],
+  stops:[
+    {t:"Morning", name:"Copenhagen Airport (CPH)", type:"sight", icon:"✈️", coords:[55.6180, 12.6508], wiki:"Copenhagen_Airport", desc:"Welcome to Denmark! Transfer to your hotel in the city center."},
+    {t:"18:00", name:"Scandic Spectrum Copenhagen", type:"hotel", icon:"🏨", coords:[55.6701, 12.5786], wiki:"Copenhagen", desc:"Check into your hotel located at Kalvebod Brygge 10. Join your Tour Manager for an orientation meeting at approximately 6 PM, followed by dinner.", sees:["Orientation Meeting with Tour Manager", "Welcome Dinner"]}
+  ]},
+{ id:2, date:"Day 3", dow:"Sunday", city:"Copenhagen", theme:"Copenhagen City Tour & Tivoli", budget:"Meals: Breakfast | Hotel: Copenhagen",
+  notices:["A full day of sightseeing in Copenhagen, including royal palaces and the famous Tivoli Gardens."],
+  stops:[
+    {t:"09:00", name:"Christiansborg Palace", type:"sight", icon:"🏛️", coords:[55.6762, 12.5806], wiki:"Christiansborg_Palace", desc:"Visit the Royal Reception rooms. (If closed due to local events, Rosenborg Castle will be visited instead)."},
+    {t:"11:00", name:"Nyhavn & Amalienborg", type:"sight", icon:"🏘️", coords:[55.6795, 12.5910], wiki:"Nyhavn", desc:"View the colorful 17th-century harbor district of Nyhavn and Amalienborg Palace, the winter residence of the Danish royal family."},
+    {t:"12:30", name:"The Little Mermaid", type:"sight", icon:"🧜‍♀️", coords:[55.6929, 12.5993], wiki:"The_Little_Mermaid_(statue)", desc:"Conclude the morning tour with a visit to the iconic Little Mermaid statue by Edvard Eriksen."},
+    {t:"14:00", name:"North Zealand Castle Tour", type:"optional", icon:"🏰", coords:[56.0389, 12.6219], wiki:"Kronborg", desc:"Optional Experience: Join the North Zealand Castle Tour to the Danish countryside and Riviera."},
+    {t:"17:00", name:"Tivoli Gardens", type:"sight", icon:"🎡", coords:[55.6736, 12.5681], wiki:"Tivoli_Gardens", desc:"Visit Tivoli Gardens, the most popular theme park in Scandinavia (subject to seasonal closure)."}
+  ]},
+{ id:3, date:"Day 4", dow:"Monday", city:"Gothenburg", theme:"Travel to Gothenburg, Sweden", budget:"Meals: Breakfast, Lunch | Hotel: Gothenburg",
+  notices:["Cross the massive Oresund Bridge into Sweden, exploring the university city of Gothenburg."],
+  stops:[
+    {t:"09:00", name:"Depart: Scandic Spectrum", type:"hotel", icon:"🚌", coords:[55.6701, 12.5786], desc:"Bid farewell to Denmark as you travel to Sweden."},
+    {t:"10:00", name:"Oresund Bridge", type:"sight", icon:"🌉", coords:[55.5702, 12.8251], wiki:"Øresund_Bridge", desc:"Cross the mighty 5-mile-long bridge connecting Denmark and Sweden."},
+    {t:"13:00", name:"Lunch in Gothenburg", type:"sight", icon:"🍽️", coords:[57.7089, 11.9746], wiki:"Gothenburg", desc:"Arrive in Gothenburg in time for lunch at a local restaurant."},
+    {t:"15:00", name:"Gothenburg Orientation Tour", type:"sight", icon:"🏛️", coords:[57.7072, 11.9668], desc:"Take an afternoon orientation tour of the city, known for its parks, sporting events, and modern opera house."},
+    {t:"17:00", name:"Scandic Goteborg Central", type:"hotel", icon:"🏨", coords:[57.7126, 11.9701], desc:"Check in to your hotel located at Vikingsgatan 7. Spend the rest of the day at leisure. Option to visit Liseberg amusement park."}
+  ]},
+{ id:4, date:"Day 5", dow:"Tuesday", city:"Oslo", theme:"Travel to Oslo, Norway", budget:"Meals: Breakfast, Dinner | Hotel: Oslo",
+  notices:["Drive north into Norway, stopping in the charming fortified town of Fredrikstad before reaching the capital."],
+  stops:[
+    {t:"08:30", name:"Depart: Scandic Goteborg", type:"hotel", icon:"🚌", coords:[57.7126, 11.9701], desc:"Morning departure heading north towards the Norwegian border."},
+    {t:"11:30", name:"Fredrikstad Fortress Town", type:"sight", icon:"🏰", coords:[59.2016, 10.9547], wiki:"Fredrikstad", desc:"Stop in the charming fortified town of Fredrikstad to explore its historic streets."},
+    {t:"15:00", name:"Thon Hotel Opera", type:"hotel", icon:"🏨", coords:[59.9103, 10.7513], wiki:"Oslo", desc:"Arrive in Oslo, the capital of Norway. Check into your hotel located at Dronning Eufemias, Gate 4. The afternoon is at leisure. Dinner at the hotel tonight."}
+  ]},
+{ id:5, date:"Day 6", dow:"Wednesday", city:"Oslo", theme:"Oslo City Tour", budget:"Meals: Breakfast | Hotel: Oslo",
+  notices:["Explore Oslo's premier museums and parks, including Edvard Munch's 'The Scream' and the Vigeland Sculptures."],
+  stops:[
+    {t:"09:00", name:"National Museum of Norway", type:"sight", icon:"🖼️", coords:[59.9125, 10.7281], wiki:"National_Museum_of_Art,_Architecture_and_Design", desc:"Visit Norway's largest art museum. Admire iconic pieces like Edvard Munch's 'The Scream'."},
+    {t:"11:00", name:"Royal Palace & National Theater", type:"sight", icon:"👑", coords:[59.9169, 10.7275], wiki:"Royal_Palace,_Oslo", desc:"Pass the National Theater and view the 19th-century Royal Palace."},
+    {t:"12:30", name:"Vigeland Sculpture Park", type:"sight", icon:"🗿", coords:[59.9270, 10.7000], wiki:"Vigeland_Park", desc:"Walk through this incredible park containing over 200 sculptures, including the massive 46-foot Monolith carved from a single block of granite."},
+    {t:"14:30", name:"Treasures of Oslo Tour", type:"optional", icon:"⛵", coords:[59.9034, 10.6978], wiki:"Fram_Museum", desc:"Optional Experience: Admire Norway's seafaring tradition visiting the Fram Museum (polar exploration ship) and the Kon-Tiki Museum."}
+  ]},
+{ id:6, date:"Day 7", dow:"Thursday", city:"Lillehammer", theme:"Travel to Lillehammer", budget:"Meals: Breakfast, Dinner | Hotel: Lillehammer",
+  notices:["Travel to the host city of the 1994 Winter Olympic Games, situated by Lake Mjosa."],
+  stops:[
+    {t:"09:00", name:"Depart: Thon Hotel Opera", type:"hotel", icon:"🚌", coords:[59.9103, 10.7513], desc:"Leave Oslo and travel north."},
+    {t:"11:30", name:"Lake Mjosa", type:"sight", icon:"🌊", coords:[60.7500, 10.9500], wiki:"Mjøsa", desc:"Enjoy scenic views along the shores of Norway's largest lake on your way to Lillehammer."},
+    {t:"13:30", name:"Lysgardsbakken Ski Jump", type:"sight", icon:"⛷️", coords:[61.1243, 10.4851], wiki:"Lysgårdsbakken", desc:"Spend free time getting a feeling for small town life before visiting the impressive ski jump used in the 1994 Winter Olympics."},
+    {t:"16:30", name:"Scandic Lillehammer Hotel", type:"hotel", icon:"🏨", coords:[61.1192, 10.4727], desc:"Check into your hotel located at Turisthotellvn. 6. Settle in before a group dinner."}
+  ]},
+{ id:7, date:"Day 8", dow:"Friday", city:"Sogndal", theme:"Lom Stave Church & Fjord Country", budget:"Meals: Breakfast, Dinner | Hotel: Sogndal",
+  notices:["A stunning scenic drive through mountains and glaciers, highlighted by a historic wooden stave church."],
+  stops:[
+    {t:"08:30", name:"Depart: Scandic Lillehammer", type:"hotel", icon:"🚌", coords:[61.1192, 10.4727], desc:"Begin your drive into the dramatic Norwegian countryside."},
+    {t:"11:00", name:"Lom Stave Church", type:"sight", icon:"⛪", coords:[61.8398, 8.5661], wiki:"Lom_Stave_Church", desc:"Visit one of the largest and best-preserved stave churches in Norway, built around 1150 AD with a unique fairytale facade."},
+    {t:"13:30", name:"Sognefjellet Mountain Road", type:"sight", icon:"🏔️", coords:[61.5645, 7.9942], wiki:"Sognefjellsvegen", desc:"Drive via Sognefjellet, the highest mountain pass in Northern Europe ('roof of Norway'). View glaciers, pine forests, and Galdhopiggen mountain."},
+    {t:"17:30", name:"Quality Hotel Sogndal", type:"hotel", icon:"🏨", coords:[61.2290, 7.1026], desc:"Arrive late afternoon in the heart of the fjords. Check into your hotel at Gravensteinsgata 5 and enjoy dinner."}
+  ]},
+{ id:8, date:"Day 9", dow:"Saturday", city:"Bergen", theme:"Sognefjord Cruise & Flam Railway", budget:"Meals: Breakfast | Hotel: Bergen",
+  notices:["Experience two of Norway's most spectacular highlights: a fjord cruise and the Flam Railway."],
+  stops:[
+    {t:"09:00", name:"Sognefjord Cruise", type:"sight", icon:"🚢", coords:[61.1000, 6.0000], wiki:"Sognefjord", desc:"Take a leisurely cruise on the breathtaking still waters of the Sognefjord, the longest and deepest of all Norwegian fjords."},
+    {t:"13:00", name:"Flam Railway (Flåmsbana)", type:"sight", icon:"🚂", coords:[60.8622, 7.1121], wiki:"Flåm_Line", desc:"Board the world-famous Flam Railway. Ascend 3,000 feet within 12 miles into Norway's high glacial regions, viewing waterfalls and snow-clad peaks."},
+    {t:"18:00", name:"Home Hotel Bryggen", type:"hotel", icon:"🏨", coords:[60.3986, 5.3223], wiki:"Bergen", desc:"Continue to Bergen, Norway's second-largest city. Check into your hotel at Rosenkrantzgaten 8."}
+  ]},
+{ id:9, date:"Day 10", dow:"Sunday", city:"Bergen", theme:"Bergen Walking Tour & Funicular", budget:"Meals: Breakfast, Dinner | Hotel: Bergen",
+  notices:["Explore the historic Hanseatic district of Bryggen and ride up Floyen Mountain for panoramic views."],
+  stops:[
+    {t:"09:30", name:"Bryggen Walking Tour", type:"sight", icon:"🏘️", coords:[60.3975, 5.3233], wiki:"Bryggen", desc:"Stroll through the narrow lanes of the wooden Hanseatic pier and adjacent quarters dating back to the Middle Ages (UNESCO World Heritage site)."},
+    {t:"11:30", name:"Floibanen Funicular", type:"sight", icon:"🚠", coords:[60.3965, 5.3289], wiki:"Fløibanen", desc:"Board the funicular and ascend 1,000 feet up to Floyen Mountain for panoramic views of the fjord, mountains, and the city below."},
+    {t:"14:00", name:"Leisure Time in Bergen", type:"sight", icon:"🚶", coords:[60.3986, 5.3223], desc:"Spend the afternoon exploring Bergen on your own."},
+    {t:"19:00", name:"Farewell Group Dinner", type:"hotel", icon:"🍽️", coords:[60.3986, 5.3223], desc:"Bid farewell to your Tour Manager and travel companions during a celebratory dinner at a local restaurant."}
+  ]},
+{ id:10, date:"Day 11", dow:"Monday", city:"Bergen / Stockholm", theme:"Depart Norway via Stockholm", budget:"Meals: Breakfast",
+  notices:["Transfer to Bergen Airport to catch your flight to Stockholm, Sweden."],
+  stops:[
+    {t:"Morning", name:"Bergen Airport, Flesland (BGO)", type:"sight", icon:"✈️", coords:[60.2933, 5.2181], wiki:"Bergen_Airport,_Flesland", desc:"Transfer to the airport in Bergen for your flight to Stockholm."},
+    {t:"Afternoon", name:"Stockholm Arlanda Airport (ARN)", type:"sight", icon:"✈️", coords:[59.6498, 17.9238], wiki:"Stockholm_Arlanda_Airport", desc:"Arrive at Stockholm Airport for your onward journey."}
+  ]}
+];
+
+/* ============ STATE ============ */
+let currentDay = "global";
+let map, layerGroup;
+
+const tileUrls = {
+  dark: "https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png",
+  light: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+};
+
+let theme = (function(){try{return localStorage.getItem("scandi_theme")||"light"}catch(e){return "light"}})();
+
+function haversineKm(a,b){
+  const R=6371, dLa=(b[0]-a[0])*Math.PI/180, dLo=(b[1]-a[1])*Math.PI/180;
+  const la1=a[0]*Math.PI/180, la2=b[0]*Math.PI/180;
+  const h=Math.sin(dLa/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+
+function resolveLeg(a,b){
+  if(!a||!b || !a.coords || !b.coords) return null;
+  const km = haversineKm(a.coords, b.coords);
+  const mi = km * 0.621371;
+  if(a.icon==="✈️" || b.icon==="✈️") return {mode:"flight", label:`Flight / Airport Transfer`, generated:true};
+  if(a.icon==="🚢" || b.icon==="🚢") return {mode:"boat", label:`Fjord Cruise Route`, generated:true};
+  if(a.icon==="🚂" || b.icon==="🚂") return {mode:"train", label:`Railway Excursion`, generated:true};
+  if(km > 50) return {mode:"drive", label:`Motorcoach Transit: ~${km.toFixed(0)} km (${mi.toFixed(0)} mi)`, generated:true};
+  return {mode:"local", label:`Transfer / Walk: ~${km.toFixed(1)} km (${mi.toFixed(1)} mi)`, generated:true};
+}
+
+/* ============ TABS ============ */
+const tabsEl = document.getElementById("tabs");
+function buildTabs(){
+  tabsEl.innerHTML = "";
+  
+  const gb = document.createElement("button");
+  gb.className = "tab" + (currentDay==="global" ? " active" : "");
+  gb.innerHTML = `<div class="city-name">🗺️ Entire Route</div><small>Global View</small>`;
+  gb.onclick = ()=>selectDay("global");
+  tabsEl.appendChild(gb);
+
+  DAYS.forEach((d,i)=>{
+    const b = document.createElement("button");
+    b.className = "tab" + (currentDay===i ? " active" : "");
+    b.innerHTML = `<div class="city-name">${d.city.split(" /")[0].split(" &")[0]}</div><small>${d.date}</small>`;
+    b.onclick = ()=>selectDay(i);
+    tabsEl.appendChild(b);
+  });
+}
+
+document.getElementById("toggleTabsBtn").onclick = () => {
+  tabsEl.classList.toggle("collapsed");
+};
+
+function toggleModal() {
+  const modal = document.getElementById("origModal");
+  modal.style.display = (modal.style.display === "flex") ? "none" : "flex";
+}
+
+/* ============ RENDER FEED ============ */
+function selectDay(i){
+  currentDay = i;
+  buildTabs();
+  if(currentDay === "global"){
+      renderGlobalList();
+  } else {
+      renderList(); 
+  }
+  renderMap();
+}
+
+function renderGlobalList() {
+    const left = document.getElementById("left");
+    let allStops = [];
+    DAYS.forEach(d => { allStops = allStops.concat(d.stops); });
+    
+    let gKm = 0;
+    for(let i=0; i<allStops.length-1; i++){
+        // Exclude flight segments from land distance totals
+        if(allStops[i].coords && allStops[i+1].coords && allStops[i].icon !== "✈️" && allStops[i+1].icon !== "✈️") {
+            gKm += haversineKm(allStops[i].coords, allStops[i+1].coords);
+        }
+    }
+    
+    let html = `<div class="dayHead">
+      <h2>🗺️ Master Tour Route Overview</h2>
+      <div class="meta">11 Days Guided Journey · Gate 1 Accommodations Included</div>
+      <div class="budget">🛣️ <b>Est. Land Distance:</b> ~${gKm.toFixed(0)} km (${(gKm*0.621371).toFixed(0)} mi)</div>
+    </div>`;
+    
+    DAYS.forEach((d, i) => {
+        const hue = (i * 360 / 11) % 360;
+        const color = `hsl(${hue}, 70%, 50%)`;
+        let htlTag = "";
+        const htlStop = d.stops.find(s => s.type === "hotel");
+        if(htlStop) htlTag = `<span class="tag htl">🏨 ${htlStop.name}</span>`;
+
+        html += `<div class="card" onclick="selectDay(${i})" style="border-left: 6px solid ${color};">
+            <div class="cbody">
+                <div class="crow1">
+                    <span class="num" style="background:${color}; color:#fff;">D${i+1}</span>
+                    <span class="cname" style="font-weight:700;">${d.date} - ${d.city}</span>
+                </div>
+                <div class="cdesc"><b>Overview:</b> ${d.theme}</div>
+                <div class="tagrow">${htlTag}</div>
+            </div>
+        </div>`;
+    });
+    
+    left.innerHTML = html;
+    left.scrollTop = 0;
+}
+
+function renderList(){
+  const d = DAYS[currentDay];
+  const stops = d.stops;
+  const left = document.getElementById("left");
+  
+  let dailyKm = 0;
+  for(let i=0; i<stops.length-1; i++){
+      if(stops[i].coords && stops[i+1].coords && stops[i].icon !== "✈️" && stops[i+1].icon !== "✈️") {
+          dailyKm += haversineKm(stops[i].coords, stops[i+1].coords);
+      }
+  }
+  
+  let html = `<div class="dayHead">
+    <h2>${d.date} · ${d.dow}</h2>
+    <div class="meta">${d.theme}</div>
+    <div class="budget">💰 ${d.budget}</div>
+    <div class="budget" style="margin-left:6px;">🚗 <b>Daily Distance:</b> ~${dailyKm.toFixed(1)} km (${(dailyKm*0.621371).toFixed(1)} mi)</div>
+  </div>`;
+  if(d.notices) d.notices.forEach(n=> html += `<div class="notice">ℹ️ ${n}</div>`);
+
+  stops.forEach((s,idx)=>{
+    let cls = s.type === "hotel" ? "hotel" : (s.type === "optional" ? "opt" : "");
+    let tagHtml = s.type === "optional" ? `<span class="tag opt">⭐ Optional Experience</span>` : '';
+    
+    const gSchema = "ht" + "tps://";
+    const gDomain = "www" + ".google." + "com";
+    const gPath = "/maps/search/?api=1&query=";
+    const searchQuery = encodeURIComponent(s.name + ", " + d.city);
+    const gmap = gSchema + gDomain + gPath + searchQuery;
+    const wikiUrl = s.wiki ? gSchema + "en.wikipedia.org/wiki/" + encodeURIComponent(s.wiki) : "";
+
+    html += `<div class="card" id="card${idx}" onclick="focusStop(${idx})">
+      <div class="cardTop">
+        <div class="thumb" id="thumb${idx}">${s.icon||"📍"}</div>
+        <div class="cbody">
+          <div class="crow1">
+            <span class="numIcon ${cls}" style="width:26px; height:26px; font-size:12px">${idx+1}</span>
+            <span class="ctime">${s.t||""}</span><span class="cname">${s.name}</span>
+          </div>
+          ${tagHtml ? `<div class="tagrow">${tagHtml}</div>` : ''}
+          <div class="cdesc">${s.desc||""}</div>
+          ${s.sees ? `<div class="sees"><b>🔎 Highlights</b><ul>${s.sees.map(x=>`<li>${x}</li>`).join("")}</ul></div>` : ""}
+          <div class="clinks">
+            <a href="${gmap}" target="_blank" onclick="event.stopPropagation()">🗺️ Google Maps</a>
+            ${wikiUrl ? `<a href="${wikiUrl}" target="_blank" onclick="event.stopPropagation()">🌐 Wiki Info</a>` : ""}
+          </div>
+        </div>
+      </div>
+    </div>`;
+    
+    const lg = resolveLeg(s, stops[idx+1]);
+    if(lg){
+      html += `<div class="leg"><span class="dotline"><i></i></span><div>⬇️ ${lg.label}</div></div>`;
+    }
+  });
+  
+  left.innerHTML = html;
+  left.scrollTop = 0;
+  
+  // Dynamic Thumbnail Fetching via Wikipedia API
+  stops.forEach(async (s,idx)=>{
+    if(!s.wiki) return;
+    try{
+      const r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(s.wiki)}`);
+      if(!r.ok) return;
+      const j = await r.json();
+      const src = (j.thumbnail && j.thumbnail.source) || (j.originalimage && j.originalimage.source);
+      if(src){
+        const el = document.getElementById("thumb"+idx);
+        if(el){ el.innerHTML=`<img src="${src}" alt="img">`; }
+      }
+    }catch(e){}
+  });
+}
+
+/* ============ MAP NAVIGATION ============ */
+function initMap(){
+  map = L.map("map",{zoomControl:true}).setView([59.5, 9.5], 5); 
+  L.tileLayer(tileUrls[theme],{ attribution:'© OpenStreetMap © CARTO', subdomains:"abcd", maxZoom:19 }).addTo(map);
+  layerGroup = L.layerGroup().addTo(map);
+}
+
+function renderMap(){
+  layerGroup.clearLayers();
+  let stops = [];
+  let isGlobal = currentDay === "global";
+  
+  if (isGlobal) {
+      DAYS.forEach(d => { stops = stops.concat(d.stops); });
+  } else {
+      stops = DAYS[currentDay].stops;
+  }
+  
+  const pts = [];
+  stops.forEach((s,idx)=>{
+    if(!s.coords) return;
+    
+    // Don't trace massive line to USA on global view to save map zoom focus
+    if(isGlobal && s.name.includes("LAX")) return; 
+    pts.push(s.coords);
+    
+    let cls = isGlobal ? "" : (s.type === "hotel" ? "hotel" : (s.type === "optional" ? "opt" : ""));
+    
+    if(isGlobal) {
+        let dayIdx = 0, counter = 0;
+        for(let d=0; d<DAYS.length; d++){
+            counter += DAYS[d].stops.length;
+            if(idx < counter) { dayIdx = d; break; }
+        }
+        const hue = (dayIdx * 360 / 11) % 360;
+        const icon = L.divIcon({className:"", html:`<div class="globalIcon" style="background:hsl(${hue},75%,45%); width:16px; height:16px;"></div>`, iconSize:[16,16]});
+        L.marker(s.coords,{icon}).addTo(layerGroup).bindPopup(`<b>Day ${dayIdx+1}: ${s.name}</b>`);
+    } else {
+        const icon = L.divIcon({className:"", html:`<div class="numIcon ${cls}" style="width:26px;height:26px;font-size:13px">${idx+1}</div>`, iconSize:[26,26], iconAnchor:[13,13]});
+        L.marker(s.coords,{icon}).addTo(layerGroup).bindPopup(`<b>${s.name}</b>`).on("click",()=>highlightCard(idx));
+    }
+  });
+  
+  if(pts.length > 1){
+    L.polyline(pts, {color: isGlobal ? "#9aa0ad" : "#d9a94c", weight: 3, opacity: 0.85, dashArray: isGlobal ? "4 6" : ""}).addTo(layerGroup);
+    map.fitBounds(L.latLngBounds(pts).pad(0.1));
+  } else if (pts.length === 1) {
+    map.flyTo(pts[0], 10);
+  }
+}
+
+function focusStop(idx){
+  if(currentDay === "global") return;
+  const s = DAYS[currentDay].stops[idx];
+  if(s && s.coords){ map.flyTo(s.coords, 14, {duration:.5}); }
+  highlightCard(idx);
+}
+
+function highlightCard(idx){
+  document.querySelectorAll(".card").forEach(c=>c.classList.remove("focus"));
+  const el = document.getElementById("card"+idx);
+  if(el){ el.classList.add("focus"); el.scrollIntoView({behavior:"smooth", block:"nearest"}); }
+}
+
+function applyTheme(){
+  document.body.classList.toggle("light", theme==="light");
+  document.getElementById("themeBtn").textContent = theme==="light" ? "🌙 Dark Mode" : "☀️ Light Mode";
+  try{ localStorage.setItem("scandi_theme", theme); }catch(e){}
+  if(map) {
+      map.eachLayer(layer => { if(layer instanceof L.TileLayer) map.removeLayer(layer); });
+      L.tileLayer(tileUrls[theme],{ attribution:'© OpenStreetMap © CARTO', maxZoom:19 }).addTo(map);
+  }
+}
+
+document.getElementById("themeBtn").onclick = ()=>{
+  theme = (theme==="light") ? "dark" : "light";
+  applyTheme();
+};
+
+/* Start App */
+applyTheme();
+initMap();
+selectDay("global");
+</script>
+</body>
+</html>
